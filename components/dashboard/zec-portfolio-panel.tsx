@@ -26,9 +26,9 @@ import { Card } from '@/components/ui/card'
 
 export const ZEC_SLIDE_AVAILABLE_CASH_USD = 0
 export const PORTFOLIO2_ZEC_COST_USD = 50_000
-export const PORTFOLIO2_ZEC_CURRENT_USD = 157_904.26
+export const PORTFOLIO2_ZEC_CURRENT_USD = 169_364.26
 /** Trading profit from ZEC, held as Sterling Adaptive Income. */
-export const PORTFOLIO2_TRADING_PROFIT_USD = 90_191.35
+export const PORTFOLIO2_TRADING_PROFIT_USD = 98_891.05
 export const PORTFOLIO2_TOTAL_USD = PORTFOLIO2_ZEC_CURRENT_USD + PORTFOLIO2_TRADING_PROFIT_USD
 
 type ZecQuote = {
