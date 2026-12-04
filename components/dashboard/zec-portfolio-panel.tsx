@@ -24,8 +24,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
-export const ZEC_SLIDE_AVAILABLE_CASH_USD = 268_255.31
-export const PORTFOLIO2_INITIAL_INVESTED_USD = 50_000
+export const ZEC_SLIDE_AVAILABLE_CASH_USD = 0
+export const PORTFOLIO2_INITIAL_INVESTED_USD = 0
 export const PORTFOLIO2_ZEC_COST_USD = 0
 export const PORTFOLIO2_ZEC_CURRENT_USD = 0
 export const PORTFOLIO2_TRADING_PROFIT_USD = 0
@@ -217,7 +217,7 @@ export function ZecPortfolioPanel({
         <PanelMetric
           label="Available cash"
           value={showBalance ? usd.format(availableCash) : '••••••'}
-          note={availableCash > 0 ? 'Ready to withdraw' : 'Fully invested'}
+          note={availableCash > 0 ? 'Ready to withdraw' : positions.length ? 'Fully invested' : 'Withdrawal initiated'}
         />
         <PanelMetric
           label="Total gain"

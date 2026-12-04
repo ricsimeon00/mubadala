@@ -106,12 +106,12 @@ const portfolioByEmail: Record<string, Position[]> = {
 }
 
 const initialInvestedByEmail: Record<string, number> = {
-  'sahowe716@gmail.com': 51_000,
+  'sahowe716@gmail.com': 0,
 }
 
 const cashByEmail: Record<string, number> = {
   // Edit here to change withdrawable cash. Fully invested accounts should be 0.
-  'sahowe716@gmail.com': 227_589.88,
+  'sahowe716@gmail.com': 0,
   'rochellehowe@gmail.com': 0,
   'squadbeta130@gmail.com': 25000,
   'ava.morgan@gmail.com': 26400,
@@ -472,11 +472,6 @@ export default function ProfessionalDashboard() {
               </span>
             </div>
             <div className="mt-7 h-52 sm:h-60">
-              {portfolioTotal <= 0 && principal <= 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-white/45">
-                  Portfolio activity will appear here once funds are added.
-                </div>
-              ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={performance} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <defs>
@@ -500,7 +495,6 @@ export default function ProfessionalDashboard() {
                   )}
                 </AreaChart>
               </ResponsiveContainer>
-              )}
             </div>
           </Card>
 
@@ -535,7 +529,7 @@ export default function ProfessionalDashboard() {
 
         <section className="mt-5 grid gap-4 sm:grid-cols-3">
           <Metric label="Invested assets" value={usd.format(invested)} note={livePositions.length ? `${livePositions.length} holdings · live` : 'No holdings yet'} />
-          <Metric label="Available cash" value={showBalance ? usd.format(cash) : '••••••'} note={cash > 0 ? 'Ready to withdraw' : 'Fully invested'} />
+          <Metric label="Available cash" value={showBalance ? usd.format(cash) : '••••••'} note={cash > 0 ? 'Ready to withdraw' : livePositions.length ? 'Fully invested' : 'Withdrawal initiated'} />
           <Metric label="Total gain" value={`${gain >= 0 ? '+' : ''}${usd.format(gain)}`} note={`${returnPercent >= 0 ? '+' : ''}${returnPercent.toFixed(2)}% since investing`} positive={gain >= 0} />
         </section>
 
