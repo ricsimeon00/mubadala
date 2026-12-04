@@ -58,16 +58,7 @@ const defaultPositions: Position[] = []
 
 const portfolioByEmail: Record<string, Position[]> = { 
   // Edit allocatedUSD / currentValueUSD here to change this user's invested amounts.
-  'sahowe716@gmail.com': [
-    { id: 'sahowe716-2', asset: 'Solana', ticker: 'SOL', category: 'Digital asset', allocatedUSD: 5444, unrealizedReturnPct: 58.49, currentValueUSD: 8628.17, color: '#8FAE9F' },
-    { id: 'sahowe716-3', asset: 'Sterling Adaptive Income', ticker: 'SAI', category: 'Smart strategy', allocatedUSD: 5992, unrealizedReturnPct: 1435.49, currentValueUSD: 96876.74, color: '#E3E8D6' },
-    { id: 'sahowe716-4', asset: 'Raydium', ticker: 'RAY', category: 'Digital asset', allocatedUSD: 6379, unrealizedReturnPct: 100.75, currentValueUSD: 12805.69, color: '#527064' },
-    { id: 'sahowe716-5', asset: 'Ethereum', ticker: 'ETH', category: 'Digital asset', allocatedUSD: 10227, unrealizedReturnPct: 112.8, currentValueUSD: 21762.79, color: '#B9CZC1' },
-    { id: 'sahowe716-6', asset: 'NVIDIA', ticker: 'NVDA', category: 'US equity', allocatedUSD: 7489, unrealizedReturnPct: 183.12, currentValueUSD: 22202.88, color: '#60736C' },
-    { id: 'sahowe716-7', asset: 'XRP', ticker: 'XRP', category: 'Digital asset', allocatedUSD: 7483, unrealizedReturnPct: 190.5, currentValueUSD: 22738.38, color: '#71827C' },
-    { id: 'sahowe716-8', asset: 'Invesco Nasdaq 100 ETF', ticker: 'QQQ', category: 'Index fund', allocatedUSD: 4492, unrealizedReturnPct: 356.24, currentValueUSD: 20494.29, color: '#82918C' },
-    { id: 'sahowe716-9', asset: 'Broadcom', ticker: 'AVGO', category: 'US equity', allocatedUSD: 3494, unrealizedReturnPct: 474.73, currentValueUSD: 22080.94, color: '#4D625B' },
-  ],
+  'sahowe716@gmail.com': [],
 
   'rochellehowe@gmail.com': [],
   'ava.morgan@gmail.com': [
@@ -114,9 +105,13 @@ const portfolioByEmail: Record<string, Position[]> = {
   ],
 }
 
+const initialInvestedByEmail: Record<string, number> = {
+  'sahowe716@gmail.com': 51_000,
+}
+
 const cashByEmail: Record<string, number> = {
   // Edit here to change withdrawable cash. Fully invested accounts should be 0.
-  'sahowe716@gmail.com': 0,
+  'sahowe716@gmail.com': 227_589.88,
   'rochellehowe@gmail.com': 0,
   'squadbeta130@gmail.com': 25000,
   'ava.morgan@gmail.com': 26400,
@@ -219,10 +214,14 @@ export default function ProfessionalDashboard() {
     () => livePositions.reduce((sum, item) => sum + item.currentValueUSD, 0),
     [livePositions],
   )
-  const principal = useMemo(() => positions.reduce((sum, item) => sum + item.allocatedUSD, 0), [positions])
+  const principal = useMemo(() => {
+    const email = user?.email.toLowerCase() || ''
+    if (email in initialInvestedByEmail) return initialInvestedByEmail[email]
+    return positions.reduce((sum, item) => sum + item.allocatedUSD, 0)
+  }, [positions, user?.email])
   const cash = cashByEmail[user?.email.toLowerCase() || ''] ?? user?.accountBalance ?? 0
   const portfolioTotal = invested + cash
-  const gain = invested - principal
+  const gain = cash - principal
   const returnPercent = principal > 0 ? (gain / principal) * 100 : 0
   const performance = useMemo(() => {
     const dayLabels = recentDayLabels()

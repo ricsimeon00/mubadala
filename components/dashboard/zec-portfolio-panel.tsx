@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import Link from 'next/link'
 import {
   ArrowDownToLine,
@@ -24,18 +24,12 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
-export const ZEC_SLIDE_AVAILABLE_CASH_USD = 0
-export const PORTFOLIO2_ZEC_COST_USD = 50_000
-export const PORTFOLIO2_ZEC_CURRENT_USD = 169_364.26
-/** Trading profit from ZEC, held as Sterling Adaptive Income. */
-export const PORTFOLIO2_TRADING_PROFIT_USD = 98_891.05
-export const PORTFOLIO2_TOTAL_USD = PORTFOLIO2_ZEC_CURRENT_USD + PORTFOLIO2_TRADING_PROFIT_USD
-
-type ZecQuote = {
-  price: number
-  percentChange: number
-  chartData: { time: number; price: number }[]
-}
+export const ZEC_SLIDE_AVAILABLE_CASH_USD = 268_255.31
+export const PORTFOLIO2_INITIAL_INVESTED_USD = 50_000
+export const PORTFOLIO2_ZEC_COST_USD = 0
+export const PORTFOLIO2_ZEC_CURRENT_USD = 0
+export const PORTFOLIO2_TRADING_PROFIT_USD = 0
+export const PORTFOLIO2_TOTAL_USD = 0
 
 type Position = {
   id: string
@@ -66,46 +60,6 @@ type Props = {
   onDeposit: () => void
 }
 
-function sampleSparkline(chartData: { time: number; price: number }[], count: number) {
-  if (!chartData.length) return []
-  if (chartData.length <= count) return chartData
-  const sampled: { time: number; price: number }[] = []
-  const step = (chartData.length - 1) / (count - 1)
-  for (let i = 0; i < count; i += 1) {
-    sampled.push(chartData[Math.round(i * step)])
-  }
-  return sampled
-}
-
-function zecHoldingValueAtIndex(
-  costUsd: number,
-  quote: ZecQuote | undefined,
-  index: number,
-  pointCount: number,
-) {
-  const spark = quote?.chartData
-  if (spark?.length && costUsd > 0) {
-    const sampled = sampleSparkline(spark, pointCount)
-    const lastPrice = sampled[sampled.length - 1]?.price || quote?.price || 0
-    if (lastPrice > 0 && sampled[index]) {
-      return (costUsd / lastPrice) * sampled[index].price
-    }
-  }
-  return costUsd
-}
-
-function tradingProfitAtIndex(
-  index: number,
-  yesterdayIndex: number,
-  todayIndex: number,
-) {
-  if (index < yesterdayIndex) return 0
-  if (index >= todayIndex) return PORTFOLIO2_TRADING_PROFIT_USD
-  if (todayIndex <= yesterdayIndex) return PORTFOLIO2_TRADING_PROFIT_USD
-  const progress = (index - yesterdayIndex) / (todayIndex - yesterdayIndex)
-  return PORTFOLIO2_TRADING_PROFIT_USD * progress
-}
-
 export function ZecPortfolioPanel({
   fullName,
   availableCash,
@@ -115,98 +69,27 @@ export function ZecPortfolioPanel({
   onWithdraw,
   onDeposit,
 }: Props) {
-  const [zecQuote, setZecQuote] = useState<ZecQuote | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-
-    const load = async () => {
-      try {
-        const response = await fetch('/api/markets', { cache: 'no-store' })
-        const data = await response.json()
-        const zec = (data.assets || []).find((asset: { symbol: string }) => asset.symbol === 'ZEC')
-        if (!zec?.price || cancelled) return
-        setZecQuote({
-          price: Number(zec.price),
-          percentChange: Number(zec.percentChange) || 0,
-          chartData: Array.isArray(zec.chartData) ? zec.chartData : [],
-        })
-      } catch {
-        // Chart falls back to funded-day anchors without live spark.
-      }
-    }
-
-    load()
-    const timer = window.setInterval(load, 45_000)
-    return () => {
-      cancelled = true
-      window.clearInterval(timer)
-    }
-  }, [])
-
-  const positions: Position[] = useMemo(
-    () => [
-      {
-        id: 'p2-zec',
-        asset: 'Zcash',
-        ticker: 'ZEC',
-        category: 'Digital asset',
-        allocatedUSD: PORTFOLIO2_ZEC_COST_USD,
-        currentValueUSD: PORTFOLIO2_ZEC_CURRENT_USD,
-        unrealizedReturnPct: ((PORTFOLIO2_ZEC_CURRENT_USD - PORTFOLIO2_ZEC_COST_USD) / PORTFOLIO2_ZEC_COST_USD) * 100,
-        color: '#527064',
-        live: true,
-      },
-      {
-        id: 'p2-sai',
-        asset: 'Sterling Adaptive Income',
-        ticker: 'SAI',
-        category: 'Smart strategy',
-        allocatedUSD: 0,
-        currentValueUSD: PORTFOLIO2_TRADING_PROFIT_USD,
-        unrealizedReturnPct: 0,
-        color: '#D5F26A',
-      },
-    ],
-    [],
-  )
+  const positions: Position[] = useMemo(() => [], [])
 
   const holdingsValue = PORTFOLIO2_TOTAL_USD
-  const principal = PORTFOLIO2_ZEC_COST_USD
+  const principal = PORTFOLIO2_INITIAL_INVESTED_USD
   const investedAssets = holdingsValue
-  const gain = holdingsValue - principal
+  const gain = availableCash - principal
   const portfolioTotal = holdingsValue + availableCash
   const returnPercent = principal > 0 ? (gain / principal) * 100 : 0
 
-  const performance = useMemo(() => {
-    const pointCount = chartLabels.length
-    const yesterdayIndex = Math.max(0, pointCount - 2)
-    const todayIndex = pointCount - 1
-
-    return chartLabels.map((label, index) => {
-      if (index < yesterdayIndex) {
-        return { label, portfolio: availableCash, invested: 0 }
-      }
-
-      let zecUsd = zecHoldingValueAtIndex(PORTFOLIO2_ZEC_COST_USD, zecQuote ?? undefined, index, pointCount)
-      if (index === yesterdayIndex) zecUsd = PORTFOLIO2_ZEC_COST_USD
-      if (index >= todayIndex) zecUsd = PORTFOLIO2_ZEC_CURRENT_USD
-
-      const profitUsd = tradingProfitAtIndex(index, yesterdayIndex, todayIndex)
-      const portfolio =
-        index === todayIndex
-          ? portfolioTotal
-          : zecUsd + profitUsd + availableCash
-
-      return {
+  const performance = useMemo(
+    () =>
+      chartLabels.map((label) => ({
         label,
-        portfolio,
-        invested: PORTFOLIO2_ZEC_COST_USD,
-      }
-    })
-  }, [availableCash, chartLabels, portfolioTotal, zecQuote])
+        portfolio: portfolioTotal,
+        invested: principal,
+      })),
+    [availableCash, chartLabels, portfolioTotal, principal],
+  )
 
   const allocationGradient = useMemo(() => {
+    if (!holdingsValue || !positions.length) return 'conic-gradient(#E3E8D6 0 100%)'
     let start = 0
     const stops = positions.map((position) => {
       const end = start + (position.currentValueUSD / holdingsValue) * 100
@@ -288,7 +171,9 @@ export function ZecPortfolioPanel({
                   contentStyle={{ border: 0, borderRadius: 12, background: '#F4F5EF', color: '#10251F' }}
                 />
                 <Area type="monotone" dataKey="portfolio" stroke="#D5F26A" strokeWidth={2.5} fill="url(#portfolio2Area)" isAnimationActive={false} />
-                <Line type="monotone" dataKey="invested" stroke="rgba(255,255,255,.45)" strokeWidth={1.5} strokeDasharray="5 5" dot={false} isAnimationActive={false} />
+                {principal > 0 && (
+                  <Line type="monotone" dataKey="invested" stroke="rgba(255,255,255,.45)" strokeWidth={1.5} strokeDasharray="5 5" dot={false} isAnimationActive={false} />
+                )}
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -306,15 +191,19 @@ export function ZecPortfolioPanel({
             </div>
           </div>
           <div className="mt-7 space-y-3">
-            {positions.map((position) => (
-              <div key={position.id} className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-2 text-[#60736C]">
-                  <span className="size-2 rounded-full" style={{ backgroundColor: position.color }} />
-                  {position.ticker}
-                </span>
-                <span className="font-semibold">{holdingsValue ? ((position.currentValueUSD / holdingsValue) * 100).toFixed(1) : '0.0'}%</span>
-              </div>
-            ))}
+            {positions.length === 0 ? (
+              <p className="text-xs text-[#71827C]">No allocations yet.</p>
+            ) : (
+              positions.map((position) => (
+                <div key={position.id} className="flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-2 text-[#60736C]">
+                    <span className="size-2 rounded-full" style={{ backgroundColor: position.color }} />
+                    {position.ticker}
+                  </span>
+                  <span className="font-semibold">{holdingsValue ? ((position.currentValueUSD / holdingsValue) * 100).toFixed(1) : '0.0'}%</span>
+                </div>
+              ))
+            )}
           </div>
         </Card>
       </section>
@@ -323,7 +212,7 @@ export function ZecPortfolioPanel({
         <PanelMetric
           label="Invested assets"
           value={usd.format(investedAssets)}
-          note={`${positions.length} holdings · live`}
+          note={positions.length ? `${positions.length} holdings · live` : 'No holdings yet'}
         />
         <PanelMetric
           label="Available cash"
@@ -349,6 +238,12 @@ export function ZecPortfolioPanel({
               Open Trade <ChevronRight className="size-3.5" />
             </Link>
           </div>
+          {positions.length === 0 ? (
+            <div className="px-6 py-16 text-center">
+              <p className="font-semibold">No investments yet</p>
+              <p className="mt-2 text-sm text-[#71827C]">Add funds to start building your portfolio.</p>
+            </div>
+          ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left">
               <thead>
@@ -385,6 +280,7 @@ export function ZecPortfolioPanel({
               </tbody>
             </table>
           </div>
+          )}
         </Card>
 
         <Card className="flex h-full flex-col rounded-[28px] border border-[#10251F]/10 bg-[#E9ECD9] p-6 shadow-none">
